@@ -1,0 +1,32 @@
+cache:
+  paths:
+    - node_modules/
+
+stages:
+  - release
+
+release:
+  image: docker:20.10.14-git
+  stage: release
+  services:
+    - docker:20.10.14-dind
+  variables:
+    GITLAB_TOKEN: ${SEMANTIC_RELEASE_TOKEN}
+    GITLAB_URL: ${CI_SERVER_URL}
+    DOCKER_TLS_CERTDIR: "/certs"
+
+  before_script:
+    - |
+      apk add --update nodejs
+      apk add --no-cache jq curl
+      apk upgrade
+      curl -fsSLO --compressed "https://unofficial-builds.nodejs.org/download/release/v18.0.0/node-v18.0.0-linux-x64-musl.tar.xz"
+      tar -xJf "node-v18.0.0-linux-x64-musl.tar.xz" -C /usr/local --strip-components=1 --no-same-owner
+      ln -sf /usr/local/bin/node /usr/local/bin/nodejs
+
+  script:
+    - |
+      npm install --save-dev semantic-release/gitlab
+      npm install --save-dev semantic-release-preconfigured-conventional-commits
+      npm ci
+      npx semantic-release
